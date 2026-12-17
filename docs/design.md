@@ -34,7 +34,23 @@ SIGN_IDENTITY="your signing identity" ./build.sh install
 codesign -d -r- "$HOME/Applications/DockLanes.app"
 ```
 
-The script signs one local build. It does not notarize anything. For public binary distribution, follow Apple's [Developer ID and notarization process](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution/). Signing cannot guarantee that macOS will retain every permission.
+Signing cannot guarantee that macOS will retain every permission. The app still needs the user's explicit Accessibility approval for edge protection.
+
+## Packaging a release
+
+`./build.sh package` runs the tests, builds both architectures, signs the combined app ad hoc and produces a clearly labelled **unnotarized** DMG and SHA-256 sidecar in `dist/`. The [GitHub Actions workflow](../.github/workflows/build.yml) mounts the same image on Apple silicon and Intel, checks the signature and runs the bundled layout report. It uses read-only repository permissions and no Apple credentials. CI artifacts expire after seven days. A maintainer publishes a tested image and its checksum on Releases separately.
+
+For a Developer ID release, use a trusted Mac. Follow Apple's [certificate instructions](https://developer.apple.com/help/account/certificates/create-developer-id-certificates/) for **Developer ID Application**. The signing certificate and its matching private key must both be available in the keychain. A DMG uses the application identity. A Developer ID Installer certificate is for a signed flat PKG.
+
+Store [notarization credentials](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow/) interactively in the keychain. Keep passwords and private keys out of the repository, build logs and shell history.
+
+```sh
+xcrun notarytool store-credentials DockLanes
+security find-identity -v -p codesigning
+SIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)" NOTARY_PROFILE=DockLanes ./build.sh notarize
+```
+
+This path requires a Developer ID signature and timestamps. It submits the signed image to Apple, staples and validates the ticket, and checks Gatekeeper before copying the final image and checksum to `dist/`. If any step fails, stop and inspect the failure. Only publish the exact image you verified. Check the downloaded image from its own folder with `shasum -a 256 -c DockLanes-*.dmg.sha256`. A checksum detects mismatched bytes and does not establish publisher identity.
 
 ## Testing
 

@@ -2,7 +2,7 @@
 
 # DockLanes · Keep the macOS Dock on one monitor
 
-[简体中文](README.zh-CN.md) · [Install](#install) · [How it works](docs/design.md) · [MIT license](LICENSE)
+[Download the unnotarized beta (DMG)](https://github.com/liyunpeng84/macos-dock-lock/releases/download/v0.2.0-beta.1/DockLanes-0.2.0-universal-unnotarized.dmg) · [简体中文](README.zh-CN.md) · [Install](#install) · [How it works](docs/design.md) · [MIT license](LICENSE)
 
 **Does your Dock jump to the MacBook below your external display?** DockLanes is a Mac menu bar app for a bottom Dock. Pick a monitor, see which parts of its bottom edge you can actually reach, and keep the pointer free to cross between displays.
 
@@ -24,7 +24,15 @@ The suggestion is a local calculation. DockLanes never rearranges displays. If y
 
 ## Install
 
-Requires macOS 13 or newer and recent Xcode Command Line Tools. Run `xcode-select --install` if you need the tools. The first release builds locally for your Mac, with no package dependencies. There is no prebuilt, notarized download.
+**macOS 13+ · Apple silicon and Intel · no compiler required.** [Download the universal DMG](https://github.com/liyunpeng84/macos-dock-lock/releases/download/v0.2.0-beta.1/DockLanes-0.2.0-universal-unnotarized.dmg) or see the [release notes and SHA-256 checksum](https://github.com/liyunpeng84/macos-dock-lock/releases/tag/v0.2.0-beta.1).
+
+1. Open the DMG, drag DockLanes to **Applications**, eject the disk image and open the installed app.
+2. **This beta is ad hoc signed and has no Apple notarization or verified publisher.** macOS may block it. If you trust the download, follow [Apple's instructions for opening an unverified app](https://support.apple.com/en-us/102445). Leave Gatekeeper enabled. Stop if macOS reports damage or malware.
+3. Check the map. Only enable Accessibility if you want protection. A first launch approval and Accessibility are separate decisions.
+
+### Build from source
+
+Use recent Xcode Command Line Tools (`xcode-select --install`). There are no package dependencies.
 
 ```sh
 git clone https://github.com/liyunpeng84/macos-dock-lock.git
@@ -52,9 +60,9 @@ Prefer a text report without installing? From the source directory, run `./build
 
 ## Update or remove
 
-Quit DockLanes, run `git pull --ff-only`, then repeat the install and open commands. An unchanged build keeps its signature. A changed, locally signed build may require renewed approval. See [Signing and troubleshooting](docs/design.md#signing-and-troubleshooting) if the switch is on but protection is inactive.
+Quit DockLanes, then replace the installed app with the one from the new DMG. For a source build, run `git pull --ff-only` and repeat the install and open commands. Keep a single installed copy. A new ad hoc build can require fresh approval. See [Signing and troubleshooting](docs/design.md#signing-and-troubleshooting) if the switch is on but protection is inactive.
 
-To uninstall, turn off **Launch at login**, quit from the menu bar, delete `~/Applications/DockLanes.app`, and remove DockLanes from the permission list.
+To uninstall, turn off **Launch at login**, quit from the menu bar, delete DockLanes from `/Applications` or `~/Applications`, and remove it from the permission list.
 
 ## Contribute
 

@@ -1,6 +1,6 @@
 # DockLanes · 把 macOS 程序坞固定在一块显示器上
 
-[English](README.md) · [设计与参考项目](docs/design.md) · [MIT 许可](LICENSE)
+[下载未公证测试版 DMG](https://github.com/liyunpeng84/macos-dock-lock/releases/download/v0.2.0-beta.1/DockLanes-0.2.0-universal-unnotarized.dmg) · [English](README.md) · [设计与参考项目](docs/design.md) · [MIT 许可](LICENSE)
 
 外接屏在上，MacBook 在下，鼠标往底部一推，程序坞就跑到笔记本上？DockLanes 是一个 macOS 菜单栏工具。它先画出哪些底边可以唤出程序坞，哪些地方要留给鼠标跨屏，再由你决定是否启用保护。
 
@@ -22,7 +22,15 @@
 
 ## 安装
 
-需要 macOS 13 或更新版本和较新的 Xcode 命令行工具。还没安装工具时，先执行 `xcode-select --install`。首版提供源码，在本机编译，无第三方包依赖，暂未提供经 Apple 公证的安装包。
+**macOS 13 及以上，Apple 芯片和 Intel 共用一个安装包，无需编译。** [下载通用 DMG](https://github.com/liyunpeng84/macos-dock-lock/releases/download/v0.2.0-beta.1/DockLanes-0.2.0-universal-unnotarized.dmg)，或查看[发布说明和 SHA-256 校验文件](https://github.com/liyunpeng84/macos-dock-lock/releases/tag/v0.2.0-beta.1)。
+
+1. 打开 DMG，把 DockLanes 拖到「应用程序」，推出磁盘映像，再从「应用程序」打开。
+2. **测试版使用临时签名，未经 Apple 公证，发行者身份未获验证。** macOS 可能会阻止首次打开。确认信任下载来源后，可按 [Apple 官方说明](https://support.apple.com/zh-cn/102445)在「隐私与安全性」中选择「仍要打开」。请保留系统安全防护。若提示已损坏或含恶意软件，请停止安装。
+3. 先看布局，需要边缘保护时再授予辅助功能权限。允许首次打开与辅助功能授权是两件事。
+
+### 从源码构建
+
+需要较新的 Xcode 命令行工具。尚未安装可执行 `xcode-select --install`，项目无第三方包依赖。
 
 ```sh
 git clone https://github.com/liyunpeng84/macos-dock-lock.git
@@ -49,8 +57,8 @@ open "$HOME/Applications/DockLanes.app"
 
 ## 更新与卸载
 
-退出应用，执行 `git pull --ff-only`，再运行安装和打开命令。相同构建会保留原签名。默认使用本机临时签名，源码变化后可能需要重新授权。若旧开关已开但没有效果，请只移除权限列表中的 DockLanes 条目，再添加当前安装的副本并授权。开发者可指定[稳定签名身份](docs/design.md#signing-and-troubleshooting)。
+退出应用，用新版 DMG 中的 DockLanes 替换原有应用。源码安装可执行 `git pull --ff-only` 后重新运行安装和打开命令。请只保留一份安装副本。临时签名版本升级后可能需要重新授权。若旧开关已开但没有效果，请只移除权限列表中的 DockLanes 条目，再添加当前安装的副本并授权。开发者可指定[稳定签名身份](docs/design.md#signing-and-troubleshooting)。
 
-卸载前关闭「登录时启动」，从菜单栏退出，再删除 `~/Applications/DockLanes.app` 和系统设置中的对应授权。
+卸载前关闭「登录时启动」，从菜单栏退出，删除 `/Applications` 或 `~/Applications` 中的 DockLanes 和系统设置中的对应授权。
 
 运行 `./build.sh test` 可检查布局、移动过滤和签名构建。测试不向系统发送鼠标事件。[MIT 许可](LICENSE)允许使用、修改、分发和商用，请保留版权和许可声明。
