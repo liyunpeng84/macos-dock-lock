@@ -31,7 +31,7 @@ final class DockLanes: NSObject, NSApplicationDelegate, ObservableObject, NSMenu
         if CommandLine.arguments.contains("--check") {
             let desk = Desktop.current()
             print(desk.environment)
-            let key = UserDefaults(suiteName: "io.github.liyunpeng84.DockLanes")?.string(forKey: "display")
+            let key = UserDefaults.standard.persistentDomain(forName: "io.github.liyunpeng84.DockLanes")?["display"] as? String
             print(desk.plan(for: key ?? "").report)
             return
         }

@@ -1,4 +1,9 @@
 .DS_Store
 .build/
+dist/
+*.p12
+*.p8
+*.key
+*.keychain-db
 *.app/
 *.dSYM/

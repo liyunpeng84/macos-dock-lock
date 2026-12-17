@@ -3,26 +3,32 @@ set -eu
 cd "$(dirname "$0")"
 mode=${1:-test}
 case "$mode" in
-    test|check|install) ;;
-    *) echo "usage: ./build.sh [test|check|install]" >&2; exit 2 ;;
+    test|check|install|package) ;;
+    notarize)
+        : "${SIGN_IDENTITY:?Set a Developer ID Application identity}"
+        : "${NOTARY_PROFILE:?Set a notarytool keychain profile}"
+        [ "$SIGN_IDENTITY" != "-" ] || { echo "Developer ID required" >&2; exit 1; }
+        ;;
+    *) echo "usage: ./build.sh [test|check|install|package|notarize]" >&2; exit 2 ;;
 esac
 [ "$(uname -s)" = Darwin ] || { echo "DockLanes requires macOS." >&2; exit 1; }
 arch=$(uname -m)
 target="$arch-apple-macos13.0"
 identity=${SIGN_IDENTITY:--}
+if [ "$mode" = package ]; then identity=-; fi
 dest="${INSTALL_DIR:-$HOME/Applications}/DockLanes.app"
 tmp=$(mktemp -d /tmp/DockLanes.XXXXXXXX)
 trap 'rm -rf "$tmp"' EXIT
 plutil -lint Info.plist >/dev/null
 
-if [ "$mode" = test ]; then
+if [ "$mode" != check ] && [ "$mode" != install ]; then
     xcrun swiftc -target "$target" -swift-version 5 -warnings-as-errors \
         Sources/Layout.swift Sources/Desktop.swift Sources/Protection.swift Tests/LayoutTests.swift -o "$tmp/tests"
     "$tmp/tests"
 fi
 
 # Preserve an existing signed build when neither the source nor signing inputs changed.
-stamp=$( { printf '%s\n' "$target" "$identity"; shasum -a 256 Sources/*.swift Info.plist Tools/Icon.swift build.sh; } | shasum -a 256 | cut -d' ' -f1 )
+stamp=$( { printf '%s\n' "$target" "$identity" "$mode"; shasum -a 256 Sources/*.swift Info.plist Tools/Icon.swift build.sh LICENSE; } | shasum -a 256 | cut -d' ' -f1 )
 if [ "$mode" = install ]; then
     if [ -L "$dest" ]; then echo "Refusing to replace a symlink." >&2; exit 1; fi
     if [ -e "$dest" ]; then
@@ -36,7 +42,18 @@ if [ "$mode" = install ]; then
     fi
 fi
 
-xcrun swiftc -target "$target" -swift-version 5 -O -warnings-as-errors Sources/*.swift -o "$tmp/DockLanes"
+compile() {
+    xcrun swiftc -target "$1-apple-macos13.0" -swift-version 5 -O -warnings-as-errors Sources/*.swift -o "$2"
+}
+case "$mode" in
+    package|notarize)
+        compile arm64 "$tmp/arm64"
+        compile x86_64 "$tmp/x86_64"
+        xcrun lipo -create "$tmp/arm64" "$tmp/x86_64" -output "$tmp/DockLanes"
+        for cpu in arm64 x86_64; do xcrun lipo "$tmp/DockLanes" -verify_arch "$cpu"; done
+        ;;
+    *) compile "$arch" "$tmp/DockLanes" ;;
+esac
 if [ "$mode" = check ]; then
     "$tmp/DockLanes" --check
     exit 0
@@ -45,15 +62,43 @@ fi
 app="$tmp/DockLanes.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp Info.plist "$app/Contents/"
+cp LICENSE "$app/Contents/Resources/"
 mkdir "$tmp/DockLanes.iconset"
 xcrun swift Tools/Icon.swift "$tmp/DockLanes.iconset"
 iconutil -c icns "$tmp/DockLanes.iconset" -o "$app/Contents/Resources/DockLanes.icns"
 printf '%s\n' "$stamp" > "$app/Contents/Resources/build-id"
 mv "$tmp/DockLanes" "$app/Contents/MacOS/"
-codesign --force --options runtime --sign "$identity" "$app"
-codesign --verify --strict "$app"
+if [ "$mode" = notarize ]; then
+    codesign --force --options runtime --timestamp --sign "$identity" "$app"
+    codesign --verify --strict --all-architectures -R='anchor apple generic and certificate leaf[field.1.2.840.113635.100.6.1.13] exists' "$app"
+else
+    codesign --force --options runtime --sign "$identity" "$app"
+fi
+codesign --verify --strict --all-architectures "$app"
 case "$mode" in
     test) echo "PASS: app build and signature verification" ;;
+    package|notarize)
+        version=$(plutil -extract CFBundleShortVersionString raw -o - Info.plist)
+        name="DockLanes-$version-universal"
+        if [ "$mode" = package ]; then name="$name-unnotarized"; fi
+        mkdir "$tmp/disk"
+        mv "$app" "$tmp/disk/"
+        ln -s /Applications "$tmp/disk/Applications"
+        image="$tmp/$name.dmg"
+        hdiutil create -quiet -volname DockLanes -fs HFS+ -srcfolder "$tmp/disk" -format UDZO "$image"
+        if [ "$mode" = notarize ]; then
+            codesign --sign "$identity" --timestamp --identifier io.github.liyunpeng84.DockLanes.dmg "$image"
+            xcrun notarytool submit "$image" --keychain-profile "$NOTARY_PROFILE" --wait
+            xcrun stapler staple "$image"
+            xcrun stapler validate "$image"
+            spctl --assess --type open --context context:primary-signature --verbose=2 "$image"
+        fi
+        hdiutil verify -quiet "$image"
+        mkdir -p dist
+        mv "$image" dist/
+        (cd dist && shasum -a 256 "$name.dmg" > "$name.dmg.sha256" && shasum -a 256 -c "$name.dmg.sha256")
+        echo "Built dist/$name.dmg"
+        ;;
     install)
         mkdir -p "$(dirname "$dest")"
         if [ -e "$dest" ]; then mv "$dest" "$tmp/previous"; fi
