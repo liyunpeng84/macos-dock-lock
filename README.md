@@ -26,9 +26,24 @@ The suggestion is a local calculation. DockLanes never rearranges displays. If y
 
 **macOS 13+ · Apple silicon and Intel · no compiler required.** [Download the universal DMG](https://github.com/liyunpeng84/macos-dock-lock/releases/download/v0.2.0-beta.1/DockLanes-0.2.0-universal-unnotarized.dmg) or see the [release notes and SHA-256 checksum](https://github.com/liyunpeng84/macos-dock-lock/releases/tag/v0.2.0-beta.1).
 
-1. Open the DMG, drag DockLanes to **Applications**, eject the disk image and open the installed app.
-2. **This beta is ad hoc signed and has no Apple notarization or verified publisher.** macOS may block it. If you trust the download, follow [Apple's instructions for opening an unverified app](https://support.apple.com/en-us/102445). Leave Gatekeeper enabled. Stop if macOS reports damage or malware.
-3. Check the map. Only enable Accessibility if you want protection. A first launch approval and Accessibility are separate decisions.
+You don't need an Apple developer account or certificate. This beta uses an ad hoc signature. Apple has not verified the publisher or notarized the app.
+
+### First launch
+
+1. Open the DMG, drag **DockLanes** to **Applications**, eject the disk image and double-click the installed app. If you see the map, skip to the next section.
+2. If macOS says it cannot verify the developer or check for malicious software, dismiss the alert. Only if you trust the copy from this project, go to **Apple menu → System Settings → Privacy & Security** and scroll down to **Security**.
+3. Find the message naming **DockLanes**, click **Open Anyway**, authenticate if asked and confirm **Open**. This is usually a one-time step for that copy.
+
+Missing button? Try opening the installed app first. The button is available for about an hour after an attempt. Managed Macs may restrict it. **Stop if macOS says the file is damaged, contains malware or will harm your computer.** Leave Gatekeeper enabled. No Terminal commands are needed. See [Apple's safety guidance](https://support.apple.com/en-us/102445) and [when Open Anyway appears](https://support.apple.com/en-us/guide/mac-help/mh40616/mac).
+
+### Enable edge protection
+
+**Open Anyway** only lets the app launch. The map works without further permission. To prevent accidental Dock moves, follow these steps.
+
+1. Quit other Dock guards, select a display on the map and turn on **Protect edges**.
+2. In System Settings, turn on **DockLanes** and authenticate if asked. If the panel didn't open, click **Open permission settings** or go to **System Settings → Privacy & Security → Accessibility**. Some versions call it **Device Control and Data Access**.
+3. Look for **Protecting** in the upper-right corner of DockLanes. If it still says **Permission needed**, choose **Recheck** or quit and reopen. For **Standby**, read the reason below the map.
+4. Optionally enable **Return after wake or display changes** and **Launch at login**. You can reopen the window from the menu bar.
 
 ### Build from source
 
@@ -47,9 +62,8 @@ Prefer a text report without installing? From the source directory, run `./build
 
 1. Click a display in the map or choose **Follow main display**. A specific selection follows its display identifier, even when two panels have the same name.
 2. If the Dock is on another screen, push down at the green dot first. **Protect edges** prevents accidental moves. It does not force an immediate relocation.
-3. To turn on protection, enable **DockLanes** in **System Settings → Privacy & Security → Accessibility**. Some macOS versions call this **Device Control and Data Access**. Choose **Recheck** if needed.
-4. Hold **Option** to reach a protected edge, including a hot corner. Clicks, drags and scrolling are outside the mouse-move filter. Pause or quit from the menu bar.
-5. Optional **Return Dock now** and automatic return can briefly move an idle pointer to the green dot. The app checks the Dock's location first, never clicks, and stops if you take over. Automatic return is off by default. It rechecks on launch, wake, unlock and display changes.
+3. Hold **Option** to reach a protected edge, including a hot corner. Clicks, drags and scrolling are outside the mouse-move filter. Pause or quit from the menu bar.
+4. Optional **Return Dock now** and automatic return can briefly move an idle pointer to the green dot. The app checks the Dock's location first, never clicks, and stops if you take over. Automatic return is off by default. It rechecks on launch, wake, unlock and display changes.
 
 ### Compatibility and limits
 
