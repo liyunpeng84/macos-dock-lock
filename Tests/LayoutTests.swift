@@ -3,6 +3,15 @@ import AppKit
 @main
 enum Tests {
     @MainActor static func main() {
+        let args = Array(CommandLine.arguments.dropFirst())
+        if !args.isEmpty {
+            guard args == ["--live"] || args == ["--live", "--stress"] else {
+                print("Usage: ./build.sh test [--live [--stress]]")
+                exit(2)
+            }
+            exit(LiveCheck.run(stress: args.contains("--stress")))
+        }
+        fourDisplays()
         func screen(_ x: Int, _ y: Int, _ w: Int = 1200, _ h: Int = 800) -> CGRect {
             CGRect(x: x, y: y, width: w, height: h)
         }
@@ -58,7 +67,8 @@ enum Tests {
             precondition(bad.problem(bad.plan(for: "two")) != nil)
         }
 
-        for kind in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseDragged, .rightMouseDragged, .scrollWheel] {
+        for kind in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp, .rightMouseDown, .rightMouseUp,
+                     .leftMouseDragged, .rightMouseDragged, .otherMouseDragged, .scrollWheel] {
             for bypass in [false, true] {
                 let event = CGEvent(source: nil)!
                 event.type = kind
@@ -110,5 +120,73 @@ enum Tests {
             }
         }
         print("PASS: layouts, safe suggestions, target persistence, and \(count) boundary checks")
+    }
+
+    // A laptop below the target and a portrait panel on each side.
+    static func fourDisplays() {
+        let top = CGRect(x: 0, y: 0, width: 1920, height: 1080)
+        let lower = CGRect(x: 0, y: 1080, width: 1728, height: 960)
+        let left = CGRect(x: -1080, y: 0, width: 1080, height: 1920)
+        let right = CGRect(x: 1920, y: 0, width: 1080, height: 1920)
+        let panels = [top, lower, left, right].enumerated().map {
+            Display(name: "Screen", key: String($0.offset), frame: $0.element)
+        }
+        func desktop(_ displays: [Display]) -> Desktop {
+            Desktop(displays: displays, main: 0, bottom: true, separateSpaces: true, mirrored: false)
+        }
+        let plan = desktop(panels).plan(for: "0")
+        precondition(plan.protected.map(\.display) == [1, 2, 3])
+        precondition(plan.landing?.x == 1728..<1920 && plan.landing?.center == CGPoint(x: 1824, y: 1079))
+        precondition(desktop(Array(panels.dropFirst())).plan(for: "0").protected.isEmpty)
+        precondition(desktop(panels.reversed()).plan(for: "0").landing?.center == plan.landing?.center)
+        precondition(Layout([top, left], target: 0).landing?.center == CGPoint(x: 960, y: 1079))
+        for gap in [31, 32] {
+            let covered = Layout([top, CGRect(x: 0, y: 1080, width: 1920 - gap, height: 960)], target: 0)
+            precondition(covered.protected.isEmpty == (gap < 32))
+        }
+        let shifted = Layout(plan.frames.map { $0.offsetBy(dx: -2000, dy: -1200) }, target: 0)
+        precondition(shifted.landing?.center == CGPoint(x: -176, y: -121))
+        for (i, frame) in plan.frames.enumerated() {
+            for x in Int(frame.minX)..<Int(frame.maxX) {
+                for row in 0...7 {
+                    let p = CGPoint(x: CGFloat(x), y: frame.maxY - CGFloat(row))
+                    let safe = plan.adjusted(p)
+                    if i != 0 && row == 1 {
+                        precondition(safe == CGPoint(x: p.x, y: frame.maxY - 2))
+                        precondition(plan.adjusted(safe!) == nil)
+                    } else { precondition(safe == nil) }
+                }
+            }
+        }
+
+        // Check the exact trajectories used for live tests without posting any events.
+        let event = CGEvent(source: nil)!
+        event.type = .mouseMoved
+        event.flags = []
+        for stress in [false, true] {
+            let paths = Replay.paths(in: plan, stress: stress)
+            precondition(paths.count == 3)
+            for path in paths {
+                let frame = plan.frames[path.display]
+                precondition(path.samples.count == (stress ? 293 : 90))
+                for sample in path.samples {
+                    precondition(frame.contains(sample.input))
+                    event.location = sample.input
+                    event.setIntegerValueField(.mouseEventDeltaX, value: sample.dx)
+                    event.setIntegerValueField(.mouseEventDeltaY, value: sample.dy)
+                    plan.filter(event)
+                    precondition(event.location == sample.expected)
+                    precondition(event.getIntegerValueField(.mouseEventDeltaX) == sample.dx)
+                    precondition(sample.input.y - event.location.y <= 1)
+                }
+            }
+        }
+        // Never test a crossing or a corner, even if the centre of a display is blocked.
+        let partial = Layout([top, lower], target: 1)
+        precondition(Replay.paths(in: partial, stress: true).isEmpty)
+        let offset = Layout([top, lower.offsetBy(dx: 384, dy: 0)], target: 1)
+        let paths = Replay.paths(in: offset, stress: true)
+        precondition(paths.count == 1 && paths[0].samples.allSatisfy { (32..<352).contains($0.input.x) })
+        print("PASS: four displays, target reconnect, edge rows and 1149 replay samples")
     }
 }

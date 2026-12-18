@@ -58,6 +58,19 @@ This path requires a Developer ID signature and timestamps. It submits the signe
 
 For a manual test, first use the map without protection. Check that the pointer crosses every blue stretch. Enable protection, move down and diagonally against the amber stretches, and slide horizontally. Check Option, clicks, drags and scrolling. With automatic return off, use Option to summon the Dock elsewhere. Select Return Dock now and let the pointer rest. Disconnect the target and confirm standby. Reconnect it, enable automatic return if desired, and test sleep and unlock. Test reports for hardware combinations are welcome.
 
+### Live replay
+
+**These commands move the real pointer.** Run one at a time with one copy of DockLanes protecting the selected display, the Dock already there, and other Dock guards closed. The test process needs existing Accessibility and event access. Neither the default tests nor CI run this mode.
+
+```sh
+./build.sh test --live
+./build.sh test --live --stress
+```
+
+The test uses the saved target and the current layout. It picks the widest protected edge per secondary display and skips paths too close to corners or crossings. Normal and stress runs send 90 and 293 moves per eligible display. They cover horizontal movement, shallow and steep diagonals, and leaving the edge. A temporary read-only observer checks each tagged event after filtering, since delivery can take longer than a fixed sampling interval.
+
+Leave the mouse and keyboard idle. The test stops on interference or an unexpected position and only attempts to restore the pointer when it still controls the last position. It sends no clicks or keystrokes. The same paths run in memory on a synthetic four-screen layout in `./build.sh test`.
+
 ## Related projects
 
 DockLanes grew out of a personal tool for a laptop below an external display. Several earlier tools address the same problem. We reviewed their behavior and implementation choices. These links credit prior work, not dependencies. No third-party app code, artwork or packages are bundled.

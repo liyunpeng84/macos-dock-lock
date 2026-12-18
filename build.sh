@@ -23,7 +23,12 @@ plutil -lint Info.plist >/dev/null
 
 if [ "$mode" != check ] && [ "$mode" != install ]; then
     xcrun swiftc -target "$target" -swift-version 5 -warnings-as-errors \
-        Sources/Layout.swift Sources/Desktop.swift Sources/Protection.swift Tests/LayoutTests.swift -o "$tmp/tests"
+        Sources/Layout.swift Sources/Desktop.swift Sources/Protection.swift Tests/*.swift -o "$tmp/tests"
+    if [ "$mode" = test ] && [ "$#" -gt 1 ]; then
+        shift
+        "$tmp/tests" "$@"
+        exit 0
+    fi
     "$tmp/tests"
 fi
 

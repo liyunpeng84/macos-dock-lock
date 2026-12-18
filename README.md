@@ -80,6 +80,8 @@ To uninstall, turn off **Launch at login**, quit from the menu bar, delete DockL
 
 ## Contribute
 
-Run `./build.sh test` to check the geometry, motion filter and signed app build. The tests do not post pointer events. For an unusual setup, [open an issue](https://github.com/liyunpeng84/macos-dock-lock/issues/new) with the macOS version and a reviewed layout report. You can omit screen dimensions if you prefer. Avoid sharing private screenshots or serial numbers.
+Run `./build.sh test` to check the geometry, motion filter and signed app build. The default tests replay a four-display layout in memory and never move your pointer. The [optional live replay](docs/design.md#live-replay) moves the real pointer to test a running copy of DockLanes.
+
+For an unusual setup, [open an issue](https://github.com/liyunpeng84/macos-dock-lock/issues/new) with the macOS version and a reviewed layout report. You can omit screen dimensions if you prefer. Avoid sharing private screenshots or serial numbers.
 
 [Design notes and related projects](docs/design.md#related-projects) · [MIT](LICENSE). Use, modify, redistribute or sell copies with the license notice included.
