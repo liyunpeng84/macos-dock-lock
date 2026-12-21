@@ -26,6 +26,10 @@ The default local build uses an ad hoc signature. The requirement can identify o
 
 If the switch is already on, check that you are running the installed copy. Quit duplicate copies, remove only the stale DockLanes entry from the relevant privacy list, then add the installed app and authorize it. Reopen the app and choose Recheck. The installer never resets permissions.
 
+For an installed copy in `~/Applications`, run `./build.sh preflight /absolute/path/to/DockLanes.app` on an extracted or mounted update. Set `INSTALL_DIR=/Applications` for a shared installation. This compares the candidate with the installed designated requirement without reading the privacy database. It does not authenticate the publisher of an ad hoc download. Verify the download separately. Finder replacements do not invoke this check.
+
+Source installs stop before replacement on a mismatch. Only when intentionally switching identities and prepared to authorize again, use `ALLOW_SIGNING_CHANGE=1 SIGN_IDENTITY="your signing identity" ./build.sh install`. Keep the same identity for subsequent updates. The override never changes privacy permissions.
+
 Developers with a signing identity can reuse it across versions. List identities first and supply the exact name or fingerprint. Keep the bundle identifier and signing team consistent.
 
 ```sh

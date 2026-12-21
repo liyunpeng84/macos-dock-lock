@@ -81,6 +81,8 @@ Prefer a text report without installing? From the source directory, run `./build
 
 ## Update or remove
 
+Before replacing an authorized copy, run `./build.sh preflight /Volumes/DockLanes/DockLanes.app` from the repository with the DMG mounted. This checks signing continuity without stopping the app. Finder drag-and-drop skips this check. Source installs keep the current copy if continuity cannot be verified. [Signing options](docs/design.md#signing-and-troubleshooting)
+
 Quit DockLanes, then replace the installed app with the one from the new DMG. For a source build, run `git pull --ff-only` and repeat the install and open commands. Keep a single installed copy. A new ad hoc build can require fresh approval. See [Signing and troubleshooting](docs/design.md#signing-and-troubleshooting) if the switch is on but protection is inactive.
 
 To uninstall, turn off **Launch at login**, quit from the menu bar, delete DockLanes from `/Applications` or `~/Applications`, and remove it from the permission list.

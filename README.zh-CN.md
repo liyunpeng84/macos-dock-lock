@@ -78,6 +78,8 @@ open "$HOME/Applications/DockLanes.app"
 
 ## 更新与卸载
 
+更新已授权的版本前，可挂载 DMG，在源码目录运行 `./build.sh preflight /Volumes/DockLanes/DockLanes.app`。检查无需退出应用。直接用访达拖拽覆盖会跳过检查。源码安装默认保留无法确认签名连续性的旧版本。详见[签名选项](docs/design.md#signing-and-troubleshooting)。
+
 退出应用，用新版 DMG 中的 DockLanes 替换原有应用。源码安装可执行 `git pull --ff-only` 后重新运行安装和打开命令。请只保留一份安装副本。临时签名版本升级后可能需要重新授权。若旧开关已开但没有效果，请只移除权限列表中的 DockLanes 条目，再添加当前安装的副本并授权。开发者可指定[稳定签名身份](docs/design.md#signing-and-troubleshooting)。
 
 卸载前关闭「登录时启动」，从菜单栏退出，删除 `/Applications` 或 `~/Applications` 中的 DockLanes 和系统设置中的对应授权。

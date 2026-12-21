@@ -3,13 +3,13 @@ set -eu
 cd "$(dirname "$0")"
 mode=${1:-test}
 case "$mode" in
-    test|check|install|package) ;;
+    test|check|preflight|install|package) ;;
     notarize)
         : "${SIGN_IDENTITY:?Set a Developer ID Application identity}"
         : "${NOTARY_PROFILE:?Set a notarytool keychain profile}"
         [ "$SIGN_IDENTITY" != "-" ] || { echo "Developer ID required" >&2; exit 1; }
         ;;
-    *) echo "usage: ./build.sh [test|check|install|package|notarize]" >&2; exit 2 ;;
+    *) echo "usage: ./build.sh [test|check|preflight APP|install|package|notarize]" >&2; exit 2 ;;
 esac
 [ "$(uname -s)" = Darwin ] || { echo "DockLanes requires macOS." >&2; exit 1; }
 arch=$(uname -m)
@@ -17,6 +17,24 @@ target="$arch-apple-macos13.0"
 identity=${SIGN_IDENTITY:--}
 if [ "$mode" = package ]; then identity=-; fi
 dest="${INSTALL_DIR:-$HOME/Applications}/DockLanes.app"
+# Compare against the installed app before stopping it or replacing any files.
+check_update() {
+    for bundle in "$dest" "$1"; do
+        test "$(plutil -extract CFBundleIdentifier raw -o - "$bundle/Contents/Info.plist")" = io.github.liyunpeng84.DockLanes || return 1
+        codesign --verify --strict "$bundle" || return 1
+    done
+    requirement=$(codesign -d -r- "$dest" 2>&1 | sed -nE 's/^(# )?designated => (.+)$/\2/p')
+    if [ -z "$requirement" ] || ! codesign --verify --strict -R="$requirement" "$1"; then
+        echo "Signing continuity not confirmed. Kept the installed app. Updating may require fresh Accessibility approval." >&2
+        return 1
+    fi
+    echo "Matches the installed signing requirement. macOS decides whether permissions carry over."
+}
+if [ "$mode" = preflight ]; then
+    check_update "${2:?Pass the candidate DockLanes.app path}"
+    exit 0
+fi
+
 tmp=$(mktemp -d /tmp/DockLanes.XXXXXXXX)
 trap 'rm -rf "$tmp"' EXIT
 plutil -lint Info.plist >/dev/null
@@ -43,7 +61,6 @@ if [ "$mode" = install ]; then
             echo "Unchanged. Kept $dest and its signature."
             exit 0
         fi
-        if pgrep -x DockLanes >/dev/null; then echo "Quit DockLanes before updating." >&2; exit 1; fi
     fi
 fi
 
@@ -108,7 +125,11 @@ build_app() {
             ;;
         install)
             mkdir -p "$(dirname "$dest")"
-            if [ -e "$dest" ]; then mv "$dest" "$tmp/previous"; fi
+            if [ -e "$dest" ]; then
+                if [ "${ALLOW_SIGNING_CHANGE:-0}" != 1 ]; then check_update "$app"; fi
+                if pgrep -x DockLanes >/dev/null; then echo "Quit DockLanes before updating." >&2; exit 1; fi
+                mv "$dest" "$tmp/previous"
+            fi
             if ! mv "$app" "$dest"; then
                 if [ -d "$tmp/previous" ]; then mv "$tmp/previous" "$dest"; fi
                 exit 1
