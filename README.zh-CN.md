@@ -26,10 +26,10 @@
 
 | 你的 Mac | 安装映像 | 压缩包 |
 | --- | --- | --- |
-| Apple 芯片（M 系列） | [arm64 DMG](https://github.com/liyunpeng84/macos-dock-lock/releases/download/v0.2.0-beta.2/DockLanes-0.2.0-arm64-unnotarized.dmg) | [arm64 ZIP](https://github.com/liyunpeng84/macos-dock-lock/releases/download/v0.2.0-beta.2/DockLanes-0.2.0-arm64-unnotarized.zip) |
-| Intel | [x86_64 DMG](https://github.com/liyunpeng84/macos-dock-lock/releases/download/v0.2.0-beta.2/DockLanes-0.2.0-x86_64-unnotarized.dmg) | [x86_64 ZIP](https://github.com/liyunpeng84/macos-dock-lock/releases/download/v0.2.0-beta.2/DockLanes-0.2.0-x86_64-unnotarized.zip) |
+| Apple 芯片（M 系列） | [arm64 DMG](https://github.com/liyunpeng84/macos-dock-lock/releases/download/v0.2.0-beta.3/DockLanes-0.2.0-arm64-unnotarized.dmg) | [arm64 ZIP](https://github.com/liyunpeng84/macos-dock-lock/releases/download/v0.2.0-beta.3/DockLanes-0.2.0-arm64-unnotarized.zip) |
+| Intel | [x86_64 DMG](https://github.com/liyunpeng84/macos-dock-lock/releases/download/v0.2.0-beta.3/DockLanes-0.2.0-x86_64-unnotarized.dmg) | [x86_64 ZIP](https://github.com/liyunpeng84/macos-dock-lock/releases/download/v0.2.0-beta.3/DockLanes-0.2.0-x86_64-unnotarized.zip) |
 
-如果下载 ZIP，解压后把 DockLanes 移到「应用程序」。[发布说明和 SHA-256 校验文件](https://github.com/liyunpeng84/macos-dock-lock/releases/tag/v0.2.0-beta.2)
+如果下载 ZIP，解压后把 DockLanes 移到「应用程序」。[发布说明和 SHA-256 校验文件](https://github.com/liyunpeng84/macos-dock-lock/releases/tag/v0.2.0-beta.3)
 
 使用者无需 Apple 开发者账号或证书。这个测试版使用临时签名，未经 Apple 公证，发行者身份未获验证。
 
@@ -48,7 +48,7 @@
 1. 退出其他程序坞保护工具，在布局图中选择目标显示器，勾选「边缘保护」。
 2. 在弹出的系统设置中打开 **DockLanes** 右侧开关，按提示验证身份。若设置没有打开，点「打开权限设置」，或进入「系统设置 → 隐私与安全 → 辅助功能」。部分系统将该项称为「设备控制和数据访问」。
 3. 回到 DockLanes，确认右上角显示 **「保护中」**。若仍显示「需要授权」，点「重新检测」，必要时退出后再打开。若显示「待机」，先看布局图下方的原因。
-4. 需要自动恢复时，勾选「唤醒或显示器变化后自动归位」和「登录时启动」。关闭设置窗口后可从菜单栏再次打开。
+4. 需要自动恢复时，勾选「空闲时自动归位」和「登录时启动」。关闭设置窗口后可从菜单栏再次打开。
 
 ### 从源码构建
 
@@ -67,8 +67,8 @@ open "$HOME/Applications/DockLanes.app"
 
 1. 点击布局图里的显示器，或选「跟随主显示器」。同型号显示器通过系统提供的标识区分。标识缺失或重复时暂停，避免选错。
 2. 在绿点处向下推，把程序坞带到目标屏幕。开启「边缘保护」能防止误触，程序坞已在别处时也可点「立即归位」。
-3. 按住 **Option** 可以临时触达底边和触发角。过滤器只处理普通鼠标移动，点击、拖动和滚动照常使用。菜单栏可以暂停或退出。
-4. 自动归位默认关闭。开启后，应用在启动、唤醒、解锁或显示器变化时复查。确定程序坞跑到副屏且鼠标空闲时，会短暂移动指针，随后尝试恢复原位。不会自动点击，检测到你接管就停止。
+3. 按住 **Option** 可以临时触达底边和触发角。过滤器只修改普通鼠标移动的位置，点击、拖动和滚动照常使用。菜单栏可以暂停或退出。
+4. 自动归位默认关闭。开启后，应用在启动、唤醒、解锁、显示器变化、切换桌面、移动或拖动到受保护底边时复查。连续触底会合并检查，操作期间延后检查，约一分钟后停止重试。确定程序坞跑到副屏且鼠标空闲时，会短暂移动指针，随后尝试恢复原位。不会自动点击，检测到你接管就停止。
 
 ## 适用范围与隐私
 

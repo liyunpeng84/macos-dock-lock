@@ -1,6 +1,7 @@
 import AppKit
 import ServiceManagement
 import SwiftUI
+import OSLog
 
 @main @MainActor
 final class DockLanes: NSObject, NSApplicationDelegate, ObservableObject, NSMenuDelegate {
@@ -14,6 +15,7 @@ final class DockLanes: NSObject, NSApplicationDelegate, ObservableObject, NSMenu
     @Published private(set) var feedback = ""
     @Published private(set) var login = SMAppService.mainApp.status
 
+    private let log = Logger(subsystem: "io.github.liyunpeng84.DockLanes", category: "return")
     private let motion = MotionFilter()
     private let icon = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private var window: NSWindow?
@@ -58,6 +60,9 @@ final class DockLanes: NSObject, NSApplicationDelegate, ObservableObject, NSMenu
                      NSWorkspace.sessionDidBecomeActiveNotification, NSWorkspace.sessionDidResignActiveNotification] {
             workspace.addObserver(self, selector: #selector(session(_:)), name: name, object: nil)
         }
+        workspace.addObserver(self, selector: #selector(spaceChanged(_:)),
+                              name: NSWorkspace.activeSpaceDidChangeNotification, object: nil)
+        motion.onEdge = { [weak self] in self?.checkIfNeeded(.edge) }
         for name in [lock, unlock] {
             DistributedNotificationCenter.default().addObserver(self, selector: #selector(session(_:)),
                 name: name, object: nil, suspensionBehavior: .deliverImmediately)
@@ -122,19 +127,20 @@ final class DockLanes: NSObject, NSApplicationDelegate, ObservableObject, NSMenu
 
     func refresh() {
         recovery?.cancel()
+        recovery = nil
         let current = Desktop.current()
         if current != desktop { preview = false; desktop = current }
         let layout = plan
         permission = enabled && AXIsProcessTrusted() && CGPreflightPostEventAccess()
         if permission || !enabled { waiting?.cancel(); waiting = nil }
         let ready = permission && !asleep && !locked && !away && desktop.problem(layout) == nil
-        motion.apply(ready ? layout : nil)
+        motion.apply(ready ? layout : nil, watchDrags: automatic)
         running = motion.running
         icon.button?.image = NSImage(systemSymbolName: running ? "dock.rectangle" : "display.2",
                                      accessibilityDescription: "DockLanes")
         icon.button?.toolTip = "DockLanes · " + state
         feedback = ready && !running ? tr("Could not start. Recheck access and relaunch.", "启动失败，请检查权限并重新打开。") : ""
-        if running && automatic { schedule(manual: false) }
+        if running && automatic { schedule(.refresh) }
     }
 
     func select(_ key: String) {
@@ -184,16 +190,30 @@ final class DockLanes: NSObject, NSApplicationDelegate, ObservableObject, NSMenu
         refresh()
     }
 
-    @objc func returnNow() { schedule(manual: true) }
+    @objc func returnNow() { schedule(.manual) }
 
-    private func schedule(manual: Bool) {
+    @objc private func spaceChanged(_ note: Notification) { checkIfNeeded(.space) }
+
+    private func checkIfNeeded(_ trigger: ReturnTrigger) {
+        guard recovery == nil, running, automatic else { return }
+        schedule(trigger)
+    }
+
+    private func schedule(_ trigger: ReturnTrigger) {
+        let manual = trigger == .manual
         recovery?.cancel()
         if manual { feedback = tr("Waiting for the pointer to rest…", "等待鼠标空闲…") }
         recovery = Task { [weak self] in
-            for delay in (manual ? [1, 2, 4] : [1, 2, 5, 8]) {
+            // A cancelled task must not clear its replacement.
+            defer { if !Task.isCancelled { self?.recovery = nil } }
+            var elapsed = 0
+            for delay in trigger.delays {
+                elapsed += delay
                 do {
                     try await Task.sleep(nanoseconds: UInt64(delay) * 1_000_000_000)
                     guard let self, !Task.isCancelled, self.running, self.motion.running else { return }
+                    // Skip the display scan and Accessibility calls during input.
+                    guard manual || DockReturn.idle else { continue }
                     guard DockReturn.unlocked else { continue }
                     if Desktop.current() != self.desktop { self.refresh(); return }
                     let layout = self.plan
@@ -202,8 +222,8 @@ final class DockLanes: NSObject, NSApplicationDelegate, ObservableObject, NSMenu
                         continue
                     }
                     if host == layout.target {
-                        self.feedback = tr("Dock on target display.", "程序坞已在目标屏幕。")
-                        if manual { return }
+                        if manual || trigger == .refresh { self.feedback = tr("Dock on target display.", "程序坞已在目标屏幕。") }
+                        if trigger.confirmed(after: elapsed) { return }
                         continue
                     }
                     let now = ProcessInfo.processInfo.systemUptime
@@ -213,6 +233,7 @@ final class DockLanes: NSObject, NSApplicationDelegate, ObservableObject, NSMenu
                         self.feedback = tr("Pointer busy. Try again when idle.", "鼠标正在使用，请在空闲时重试。")
                         continue
                     }
+                    self.log.notice("Dock off target. Trigger \(trigger.rawValue, privacy: .public)")
                     self.recentMoves.append(now)
                     try await DockReturn.move(to: lane, on: self.desktop, layout: layout)
                     try await Task.sleep(nanoseconds: 350_000_000)
@@ -220,9 +241,11 @@ final class DockLanes: NSObject, NSApplicationDelegate, ObservableObject, NSMenu
                     let arrived = DockReturn.host(in: layout) == layout.target
                     self.feedback = arrived ? tr("Dock returned.", "程序坞已归位。") :
                         tr("Return not confirmed. Use the marked edge.", "未确认归位，请尝试图中标出的底边。")
-                    if manual && arrived { return }
+                    self.log.notice("Return confirmed \(arrived, privacy: .public)")
+                    if arrived && trigger.confirmed(after: elapsed) { return }
                 } catch { return }
             }
+            self?.log.notice("Check window ended. Trigger \(trigger.rawValue, privacy: .public)")
         }
     }
 

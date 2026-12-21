@@ -5,27 +5,36 @@ import ApplicationServices
 final class MotionFilter {
     private var port: CFMachPort?
     private var layout: Layout?
+    private var watchesDrags = false
+    var onEdge: (() -> Void)?
 
     var running: Bool {
         guard let port else { return false }
         return CGEvent.tapIsEnabled(tap: port)
     }
 
-    func apply(_ plan: Layout?) {
+    func apply(_ plan: Layout?, watchDrags: Bool = false) {
         layout = plan
-        if plan != nil && running { return }
+        if plan != nil && running && watchesDrags == watchDrags { return }
+        watchesDrags = watchDrags
         if let port { CFMachPortInvalidate(port) }
         port = nil
         guard plan != nil else { return }
+        var mask: CGEventMask = 1 << CGEventType.mouseMoved.rawValue
+        if watchDrags {
+            for kind in [CGEventType.leftMouseDragged, .rightMouseDragged, .otherMouseDragged] {
+                mask |= 1 << kind.rawValue
+            }
+        }
         let input = CGEvent.tapCreate(
             tap: .cgSessionEventTap, place: .headInsertEventTap, options: .defaultTap,
-            eventsOfInterest: 1 << CGEventType.mouseMoved.rawValue,
+            eventsOfInterest: mask,
             callback: { _, kind, event, context in
                 let filter = Unmanaged<MotionFilter>.fromOpaque(context!).takeUnretainedValue()
                 if kind == .tapDisabledByTimeout, let port = filter.port {
                     CGEvent.tapEnable(tap: port, enable: true)
-                } else if kind == .mouseMoved {
-                    filter.layout?.filter(event)
+                } else if kind != .tapDisabledByUserInput, filter.layout?.filter(event) == true {
+                    filter.onEdge?()
                 }
                 return Unmanaged.passUnretained(event)
             }, userInfo: Unmanaged.passUnretained(self).toOpaque())
@@ -43,10 +52,33 @@ final class MotionFilter {
 }
 
 extension Layout {
-    func filter(_ event: CGEvent) {
-        guard let corrected = adjusted(event.location), event.type == .mouseMoved,
-              !event.flags.contains(.maskAlternate) else { return }
-        event.location = corrected
+    // A drag can prompt a later check, but its coordinates must never change.
+    @discardableResult
+    func filter(_ event: CGEvent) -> Bool {
+        guard let corrected = adjusted(event.location), !event.flags.contains(.maskAlternate) else { return false }
+        switch event.type {
+        case .mouseMoved: event.location = corrected
+        case .leftMouseDragged, .rightMouseDragged, .otherMouseDragged: break
+        default: return false
+        }
+        return true
+    }
+}
+
+enum ReturnTrigger: String {
+    case manual, refresh, space, edge
+
+    // Allow a late display to settle even if the first check succeeds.
+    var delays: [Int] {
+        switch self {
+        case .manual: return [1, 2, 4]
+        case .refresh: return [1, 2, 5, 8, 8, 8, 8, 8, 8]
+        case .space, .edge: return [1, 2, 4, 8, 8, 8, 8, 8, 8]
+        }
+    }
+
+    func confirmed(after seconds: Int) -> Bool {
+        self != .refresh || seconds >= 16
     }
 }
 

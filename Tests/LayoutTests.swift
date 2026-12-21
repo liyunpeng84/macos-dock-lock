@@ -12,6 +12,14 @@ enum Tests {
             exit(LiveCheck.run(stress: args.contains("--stress")))
         }
         fourDisplays()
+        for trigger in [ReturnTrigger.refresh, .edge, .space] {
+            let checks = trigger.delays.reduce([0]) { $0 + [$0.last! + $1] }.dropFirst()
+            precondition(checks.count <= 10 && checks.last! <= 60)
+            precondition(checks.contains { $0 > 30 && trigger.confirmed(after: $0) })
+            let first = checks.first { trigger.confirmed(after: $0) }
+            precondition(first == (trigger == .refresh ? 16 : 1))
+        }
+        print("PASS: bounded recovery, delayed display and 30 seconds of input")
         func screen(_ x: Int, _ y: Int, _ w: Int = 1200, _ h: Int = 800) -> CGRect {
             CGRect(x: x, y: y, width: w, height: h)
         }
@@ -76,7 +84,9 @@ enum Tests {
                 event.flags = bypass ? .maskAlternate : []
                 event.setIntegerValueField(.mouseEventDeltaX, value: -17)
                 let originalDX = event.getIntegerValueField(.mouseEventDeltaX)
-                split.filter(event)
+                let hit = split.filter(event)
+                let movement: [CGEventType] = [.mouseMoved, .leftMouseDragged, .rightMouseDragged, .otherMouseDragged]
+                precondition(hit == (!bypass && movement.contains(kind)))
                 let clamp = kind == .mouseMoved && !bypass
                 precondition(event.location == CGPoint(x: 40, y: clamp ? 798 : 799))
                 precondition(event.getIntegerValueField(.mouseEventDeltaX) == originalDX)

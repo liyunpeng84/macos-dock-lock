@@ -155,7 +155,7 @@ struct Inspector: View {
                 }
             }
             HStack {
-                Toggle(tr("Return after wake or display changes", "唤醒或显示器变化后自动归位"),
+                Toggle(tr("Return Dock when idle", "空闲时自动归位"),
                        isOn: Binding(get: { model.automatic }, set: model.setAutomatic)).disabled(!model.enabled)
                 Spacer()
                 Toggle(tr("Launch at login", "登录时启动"),

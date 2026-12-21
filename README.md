@@ -28,10 +28,10 @@ The suggestion is a local calculation. DockLanes never rearranges displays. If y
 
 | Your Mac | Disk image | Archive |
 | --- | --- | --- |
-| Apple silicon (M series) | [arm64 DMG](https://github.com/liyunpeng84/macos-dock-lock/releases/download/v0.2.0-beta.2/DockLanes-0.2.0-arm64-unnotarized.dmg) | [arm64 ZIP](https://github.com/liyunpeng84/macos-dock-lock/releases/download/v0.2.0-beta.2/DockLanes-0.2.0-arm64-unnotarized.zip) |
-| Intel | [x86_64 DMG](https://github.com/liyunpeng84/macos-dock-lock/releases/download/v0.2.0-beta.2/DockLanes-0.2.0-x86_64-unnotarized.dmg) | [x86_64 ZIP](https://github.com/liyunpeng84/macos-dock-lock/releases/download/v0.2.0-beta.2/DockLanes-0.2.0-x86_64-unnotarized.zip) |
+| Apple silicon (M series) | [arm64 DMG](https://github.com/liyunpeng84/macos-dock-lock/releases/download/v0.2.0-beta.3/DockLanes-0.2.0-arm64-unnotarized.dmg) | [arm64 ZIP](https://github.com/liyunpeng84/macos-dock-lock/releases/download/v0.2.0-beta.3/DockLanes-0.2.0-arm64-unnotarized.zip) |
+| Intel | [x86_64 DMG](https://github.com/liyunpeng84/macos-dock-lock/releases/download/v0.2.0-beta.3/DockLanes-0.2.0-x86_64-unnotarized.dmg) | [x86_64 ZIP](https://github.com/liyunpeng84/macos-dock-lock/releases/download/v0.2.0-beta.3/DockLanes-0.2.0-x86_64-unnotarized.zip) |
 
-For ZIP downloads, extract DockLanes and move it to Applications. [Release notes and SHA-256 checksums](https://github.com/liyunpeng84/macos-dock-lock/releases/tag/v0.2.0-beta.2)
+For ZIP downloads, extract DockLanes and move it to Applications. [Release notes and SHA-256 checksums](https://github.com/liyunpeng84/macos-dock-lock/releases/tag/v0.2.0-beta.3)
 
 You don't need an Apple developer account or certificate. This beta uses an ad hoc signature. Apple has not verified the publisher or notarized the app.
 
@@ -50,7 +50,7 @@ Missing button? Try opening the installed app first. The button is available for
 1. Quit other Dock guards, select a display on the map and turn on **Protect edges**.
 2. In System Settings, turn on **DockLanes** and authenticate if asked. If the panel didn't open, click **Open permission settings** or go to **System Settings → Privacy & Security → Accessibility**. Some versions call it **Device Control and Data Access**.
 3. Look for **Protecting** in the upper-right corner of DockLanes. If it still says **Permission needed**, choose **Recheck** or quit and reopen. For **Standby**, read the reason below the map.
-4. Optionally enable **Return after wake or display changes** and **Launch at login**. You can reopen the window from the menu bar.
+4. Optionally enable **Return Dock when idle** and **Launch at login**. You can reopen the window from the menu bar.
 
 ### Build from source
 
@@ -69,15 +69,15 @@ Prefer a text report without installing? From the source directory, run `./build
 
 1. Click a display in the map or choose **Follow main display**. A specific selection follows its display identifier, even when two panels have the same name.
 2. If the Dock is on another screen, push down at the green dot first. **Protect edges** prevents accidental moves. It does not force an immediate relocation.
-3. Hold **Option** to reach a protected edge, including a hot corner. Clicks, drags and scrolling are outside the mouse-move filter. Pause or quit from the menu bar.
-4. Optional **Return Dock now** and automatic return can briefly move an idle pointer to the green dot. The app checks the Dock's location first, never clicks, and stops if you take over. Automatic return is off by default. It rechecks on launch, wake, unlock and display changes.
+3. Hold **Option** to reach a protected edge, including a hot corner. Clicks, drag coordinates and scrolling stay unchanged. Pause or quit from the menu bar.
+4. Optional **Return Dock now** and automatic return can briefly move an idle pointer to the green dot. The app checks the Dock's location first, never clicks, and stops if you take over. Automatic return is off by default. It rechecks on launch, wake, unlock, display and Space changes, and after moving or dragging against a protected edge. Repeated touches share one check sequence. Busy checks back off and stop within about a minute.
 
 ### Compatibility and limits
 
 - Use extended displays, a **bottom** Dock, and **Displays have separate Spaces**. Side Docks, single displays, mirroring, ambiguous targets and fully covered edges put protection on standby.
 - The map handles side-by-side, staggered, portrait and stacked displays, including multiple openings under one screen. A 32-point minimum is a conservative choice for this app. A suggested shift is one feasible candidate, not a guaranteed macOS threshold or an exhaustive solution.
 - Auto-hide, full-screen Spaces, hot corners, display adapters and other pointer utilities can affect behavior. If the Dock position cannot be determined, return is skipped. Run only one Dock guard at a time.
-- The app has no network client or analytics. It stores its choices locally. It listens only for mouse movement while protecting and uses Accessibility to locate the Dock during return. Details are in [Design and privacy](docs/design.md).
+- The app has no network client or analytics. It stores its choices locally. It watches mouse movement while protecting and also observes drags when automatic return is on. It uses Accessibility to locate the Dock during return. Details are in [Design and privacy](docs/design.md).
 
 ## Update or remove
 
