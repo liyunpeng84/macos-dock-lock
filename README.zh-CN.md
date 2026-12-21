@@ -26,10 +26,10 @@
 
 | 你的 Mac | 安装映像 | 压缩包 |
 | --- | --- | --- |
-| Apple 芯片（M 系列） | [arm64 DMG](https://github.com/liyunpeng84/macos-dock-lock/releases/download/v0.2.0-beta.3/DockLanes-0.2.0-arm64-unnotarized.dmg) | [arm64 ZIP](https://github.com/liyunpeng84/macos-dock-lock/releases/download/v0.2.0-beta.3/DockLanes-0.2.0-arm64-unnotarized.zip) |
-| Intel | [x86_64 DMG](https://github.com/liyunpeng84/macos-dock-lock/releases/download/v0.2.0-beta.3/DockLanes-0.2.0-x86_64-unnotarized.dmg) | [x86_64 ZIP](https://github.com/liyunpeng84/macos-dock-lock/releases/download/v0.2.0-beta.3/DockLanes-0.2.0-x86_64-unnotarized.zip) |
+| Apple 芯片（M 系列） | [arm64 DMG](https://github.com/liyunpeng84/macos-dock-lock/releases/download/v0.2.0-beta.4/DockLanes-0.2.0-arm64-unnotarized.dmg) | [arm64 ZIP](https://github.com/liyunpeng84/macos-dock-lock/releases/download/v0.2.0-beta.4/DockLanes-0.2.0-arm64-unnotarized.zip) |
+| Intel | [x86_64 DMG](https://github.com/liyunpeng84/macos-dock-lock/releases/download/v0.2.0-beta.4/DockLanes-0.2.0-x86_64-unnotarized.dmg) | [x86_64 ZIP](https://github.com/liyunpeng84/macos-dock-lock/releases/download/v0.2.0-beta.4/DockLanes-0.2.0-x86_64-unnotarized.zip) |
 
-如果下载 ZIP，解压后把 DockLanes 移到「应用程序」。[发布说明和 SHA-256 校验文件](https://github.com/liyunpeng84/macos-dock-lock/releases/tag/v0.2.0-beta.3)
+如果下载 ZIP，解压后把 DockLanes 移到「应用程序」。[发布说明和 SHA-256 校验文件](https://github.com/liyunpeng84/macos-dock-lock/releases/tag/v0.2.0-beta.4)
 
 使用者无需 Apple 开发者账号或证书。这个测试版使用临时签名，未经 Apple 公证，发行者身份未获验证。
 

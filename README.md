@@ -28,10 +28,10 @@ The suggestion is a local calculation. DockLanes never rearranges displays. If y
 
 | Your Mac | Disk image | Archive |
 | --- | --- | --- |
-| Apple silicon (M series) | [arm64 DMG](https://github.com/liyunpeng84/macos-dock-lock/releases/download/v0.2.0-beta.3/DockLanes-0.2.0-arm64-unnotarized.dmg) | [arm64 ZIP](https://github.com/liyunpeng84/macos-dock-lock/releases/download/v0.2.0-beta.3/DockLanes-0.2.0-arm64-unnotarized.zip) |
-| Intel | [x86_64 DMG](https://github.com/liyunpeng84/macos-dock-lock/releases/download/v0.2.0-beta.3/DockLanes-0.2.0-x86_64-unnotarized.dmg) | [x86_64 ZIP](https://github.com/liyunpeng84/macos-dock-lock/releases/download/v0.2.0-beta.3/DockLanes-0.2.0-x86_64-unnotarized.zip) |
+| Apple silicon (M series) | [arm64 DMG](https://github.com/liyunpeng84/macos-dock-lock/releases/download/v0.2.0-beta.4/DockLanes-0.2.0-arm64-unnotarized.dmg) | [arm64 ZIP](https://github.com/liyunpeng84/macos-dock-lock/releases/download/v0.2.0-beta.4/DockLanes-0.2.0-arm64-unnotarized.zip) |
+| Intel | [x86_64 DMG](https://github.com/liyunpeng84/macos-dock-lock/releases/download/v0.2.0-beta.4/DockLanes-0.2.0-x86_64-unnotarized.dmg) | [x86_64 ZIP](https://github.com/liyunpeng84/macos-dock-lock/releases/download/v0.2.0-beta.4/DockLanes-0.2.0-x86_64-unnotarized.zip) |
 
-For ZIP downloads, extract DockLanes and move it to Applications. [Release notes and SHA-256 checksums](https://github.com/liyunpeng84/macos-dock-lock/releases/tag/v0.2.0-beta.3)
+For ZIP downloads, extract DockLanes and move it to Applications. [Release notes and SHA-256 checksums](https://github.com/liyunpeng84/macos-dock-lock/releases/tag/v0.2.0-beta.4)
 
 You don't need an Apple developer account or certificate. This beta uses an ad hoc signature. Apple has not verified the publisher or notarized the app.
 

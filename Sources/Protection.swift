@@ -101,6 +101,14 @@ enum DockReturn {
             NSEvent.modifierFlags.intersection([.command, .shift, .option, .control]).isEmpty
     }
 
+    // A hidden bottom Dock reports its top-left at maxY. On a shared seam
+    // this belongs to the upper display, even if the lower one is listed first.
+    static func host(at point: CGPoint, in layout: Layout) -> Int? {
+        layout.frames.firstIndex {
+            point.x >= $0.minX && point.x < $0.maxX && point.y > $0.minY && point.y <= $0.maxY
+        }
+    }
+
     static func host(in layout: Layout) -> Int? {
         guard let pid = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.dock")
             .first?.processIdentifier else { return nil }
@@ -118,9 +126,15 @@ enum DockReturn {
             guard let value = attribute(item, kAXPositionAttribute),
                   CFGetTypeID(value) == AXValueGetTypeID(),
                   AXValueGetValue(value as! AXValue, .cgPoint, &point) else { continue }
-            return layout.frames.firstIndex { $0.contains(point) }
+            return host(at: point, in: layout)
         }
         return nil
+    }
+
+    // macOS can round a posted vertical step to a fractional point near the Dock.
+    static func matches(_ actual: CGPoint?, expected: CGPoint) -> Bool {
+        guard let actual else { return false }
+        return actual.x == expected.x && abs(actual.y - expected.y) < 1
     }
 
     static func move(to landing: Lane, on desktop: Desktop, layout: Layout) async throws {
@@ -131,14 +145,14 @@ enum DockReturn {
         var last = origin
         defer {
             // Never pull the cursor back after real input or a change in topology.
-            if last != origin, handsOff, unlocked, CGEvent(source: nil)?.location == last,
+            if last != origin, handsOff, unlocked, matches(CGEvent(source: nil)?.location, expected: last),
                Desktop.current() == desktop, CGWarpMouseCursorPosition(origin) == .success {
                 CGAssociateMouseAndMouseCursorPosition(1)
             }
         }
         for tick in 0..<70 {
             try Task.checkCancellation()
-            guard handsOff, unlocked, CGEvent(source: nil)?.location == last else { return }
+            guard handsOff, unlocked, matches(CGEvent(source: nil)?.location, expected: last) else { return }
             var point = landing.center
             point.y -= CGFloat(max(0, 10 - tick) * 4)
             guard let motion = CGEvent(mouseEventSource: source, mouseType: .mouseMoved,
