@@ -2,7 +2,7 @@
 
 # DockLanes · Keep the macOS Dock on one monitor
 
-[Download the unnotarized beta (DMG)](https://github.com/liyunpeng84/macos-dock-lock/releases/download/v0.2.0-beta.1/DockLanes-0.2.0-universal-unnotarized.dmg) · [简体中文](README.zh-CN.md) · [Install](#install) · [How it works](docs/design.md) · [MIT license](LICENSE)
+[Download beta](#install) · [简体中文](README.zh-CN.md) · [How it works](docs/design.md) · [MIT license](LICENSE)
 
 **Does your Dock jump to the MacBook below your external display?** DockLanes is a Mac menu bar app for a bottom Dock. Pick a monitor, see which parts of its bottom edge you can actually reach, and keep the pointer free to cross between displays.
 
@@ -24,7 +24,14 @@ The suggestion is a local calculation. DockLanes never rearranges displays. If y
 
 ## Install
 
-**macOS 13+ · Apple silicon and Intel · no compiler required.** [Download the universal DMG](https://github.com/liyunpeng84/macos-dock-lock/releases/download/v0.2.0-beta.1/DockLanes-0.2.0-universal-unnotarized.dmg) or see the [release notes and SHA-256 checksum](https://github.com/liyunpeng84/macos-dock-lock/releases/tag/v0.2.0-beta.1).
+**Requires macOS 13 or later.** Check the chip or processor in Apple menu → About This Mac and choose one file.
+
+| Your Mac | Disk image | Archive |
+| --- | --- | --- |
+| Apple silicon (M series) | [arm64 DMG](https://github.com/liyunpeng84/macos-dock-lock/releases/download/v0.2.0-beta.2/DockLanes-0.2.0-arm64-unnotarized.dmg) | [arm64 ZIP](https://github.com/liyunpeng84/macos-dock-lock/releases/download/v0.2.0-beta.2/DockLanes-0.2.0-arm64-unnotarized.zip) |
+| Intel | [x86_64 DMG](https://github.com/liyunpeng84/macos-dock-lock/releases/download/v0.2.0-beta.2/DockLanes-0.2.0-x86_64-unnotarized.dmg) | [x86_64 ZIP](https://github.com/liyunpeng84/macos-dock-lock/releases/download/v0.2.0-beta.2/DockLanes-0.2.0-x86_64-unnotarized.zip) |
+
+For ZIP downloads, extract DockLanes and move it to Applications. [Release notes and SHA-256 checksums](https://github.com/liyunpeng84/macos-dock-lock/releases/tag/v0.2.0-beta.2)
 
 You don't need an Apple developer account or certificate. This beta uses an ad hoc signature. Apple has not verified the publisher or notarized the app.
 

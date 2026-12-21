@@ -48,70 +48,92 @@ if [ "$mode" = install ]; then
 fi
 
 compile() {
-    xcrun swiftc -target "$1-apple-macos13.0" -swift-version 5 -O -warnings-as-errors Sources/*.swift -o "$2"
+    xcrun swiftc -target "$1-apple-macos13.0" -swift-version 5 -Osize -whole-module-optimization -warnings-as-errors Sources/*.swift -o "$2"
 }
-case "$mode" in
-    package|notarize)
-        compile arm64 "$tmp/arm64"
-        compile x86_64 "$tmp/x86_64"
-        xcrun lipo -create "$tmp/arm64" "$tmp/x86_64" -output "$tmp/DockLanes"
-        for cpu in arm64 x86_64; do xcrun lipo "$tmp/DockLanes" -verify_arch "$cpu"; done
-        ;;
-    *) compile "$arch" "$tmp/DockLanes" ;;
-esac
 if [ "$mode" = check ]; then
+    compile "$arch" "$tmp/DockLanes"
     "$tmp/DockLanes" --check
     exit 0
 fi
 
-app="$tmp/DockLanes.app"
-mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-cp Info.plist "$app/Contents/"
-cp LICENSE "$app/Contents/Resources/"
 mkdir "$tmp/DockLanes.iconset"
 xcrun swift Tools/Icon.swift "$tmp/DockLanes.iconset"
-iconutil -c icns "$tmp/DockLanes.iconset" -o "$app/Contents/Resources/DockLanes.icns"
-printf '%s\n' "$stamp" > "$app/Contents/Resources/build-id"
-mv "$tmp/DockLanes" "$app/Contents/MacOS/"
-if [ "$mode" = notarize ]; then
-    codesign --force --options runtime --timestamp --sign "$identity" "$app"
-    codesign --verify --strict --all-architectures -R='anchor apple generic and certificate leaf[field.1.2.840.113635.100.6.1.13] exists' "$app"
-else
-    codesign --force --options runtime --sign "$identity" "$app"
-fi
-codesign --verify --strict --all-architectures "$app"
+iconutil -c icns "$tmp/DockLanes.iconset" -o "$tmp/DockLanes.icns"
+
+build_app() {
+    cpu=$1
+    compile "$cpu" "$tmp/DockLanes"
+    test "$(xcrun lipo -archs "$tmp/DockLanes")" = "$cpu"
+    app="$tmp/DockLanes.app"
+    mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+    cp Info.plist "$app/Contents/"
+    cp LICENSE "$app/Contents/Resources/"
+    cp "$tmp/DockLanes.icns" "$app/Contents/Resources/"
+    printf '%s\n' "$stamp" > "$app/Contents/Resources/build-id"
+    mv "$tmp/DockLanes" "$app/Contents/MacOS/"
+    if [ "$mode" = notarize ]; then
+        codesign --force --options runtime --timestamp --sign "$identity" "$app"
+        codesign --verify --strict --all-architectures -R='anchor apple generic and certificate leaf[field.1.2.840.113635.100.6.1.13] exists' "$app"
+    else
+        codesign --force --options runtime --sign "$identity" "$app"
+    fi
+    codesign --verify --strict --all-architectures "$app"
+    case "$mode" in
+        test) echo "PASS: app build and signature verification" ;;
+        package|notarize)
+            version=$(plutil -extract CFBundleShortVersionString raw -o - Info.plist)
+            name="DockLanes-$version-$cpu"
+            if [ "$mode" = package ]; then name="$name-unnotarized"; fi
+            disk="$tmp/disk-$cpu"
+            mkdir "$disk"
+            mv "$app" "$disk/"
+            ln -s /Applications "$disk/Applications"
+            image="$tmp/$name.dmg"
+            hdiutil create -quiet -volname DockLanes -fs HFS+ -srcfolder "$disk" -format UDZO "$image"
+            if [ "$mode" = notarize ]; then
+                codesign --sign "$identity" --timestamp --identifier io.github.liyunpeng84.DockLanes.dmg "$image"
+                xcrun notarytool submit "$image" --keychain-profile "$NOTARY_PROFILE" --wait
+                xcrun stapler staple "$image"
+                xcrun stapler validate "$image"
+                spctl --assess --type open --context context:primary-signature --verbose=2 "$image"
+            fi
+            hdiutil verify -quiet "$image"
+            mkdir -p dist
+            mv "$image" dist/
+            (cd dist && shasum -a 256 "$name.dmg" > "$name.dmg.sha256" && shasum -a 256 -c "$name.dmg.sha256")
+            if [ "$mode" = package ]; then
+                ditto -c -k --keepParent "$disk/DockLanes.app" "dist/$name.zip"
+            fi
+            echo "Built dist/$name.dmg"
+            ;;
+        install)
+            mkdir -p "$(dirname "$dest")"
+            if [ -e "$dest" ]; then mv "$dest" "$tmp/previous"; fi
+            if ! mv "$app" "$dest"; then
+                if [ -d "$tmp/previous" ]; then mv "$tmp/previous" "$dest"; fi
+                exit 1
+            fi
+            echo "Installed $dest"
+            if [ "$identity" = - ]; then echo "Local ad hoc signature. A changed build may need fresh Accessibility approval."; fi
+            ;;
+    esac
+}
+
 case "$mode" in
-    test) echo "PASS: app build and signature verification" ;;
     package|notarize)
-        version=$(plutil -extract CFBundleShortVersionString raw -o - Info.plist)
-        name="DockLanes-$version-universal"
-        if [ "$mode" = package ]; then name="$name-unnotarized"; fi
-        mkdir "$tmp/disk"
-        mv "$app" "$tmp/disk/"
-        ln -s /Applications "$tmp/disk/Applications"
-        image="$tmp/$name.dmg"
-        hdiutil create -quiet -volname DockLanes -fs HFS+ -srcfolder "$tmp/disk" -format UDZO "$image"
-        if [ "$mode" = notarize ]; then
-            codesign --sign "$identity" --timestamp --identifier io.github.liyunpeng84.DockLanes.dmg "$image"
-            xcrun notarytool submit "$image" --keychain-profile "$NOTARY_PROFILE" --wait
-            xcrun stapler staple "$image"
-            xcrun stapler validate "$image"
-            spctl --assess --type open --context context:primary-signature --verbose=2 "$image"
-        fi
-        hdiutil verify -quiet "$image"
-        mkdir -p dist
-        mv "$image" dist/
-        (cd dist && shasum -a 256 "$name.dmg" > "$name.dmg.sha256" && shasum -a 256 -c "$name.dmg.sha256")
-        echo "Built dist/$name.dmg"
+        build_app arm64
+        build_app x86_64
+        suffix=""
+        if [ "$mode" = package ]; then suffix="-unnotarized"; fi
+        (
+            cd dist
+            set -- "DockLanes-$version-arm64$suffix.dmg" "DockLanes-$version-x86_64$suffix.dmg"
+            if [ "$mode" = package ]; then
+                set -- "$@" "DockLanes-$version-arm64$suffix.zip" "DockLanes-$version-x86_64$suffix.zip"
+            fi
+            shasum -a 256 "$@" > SHA256SUMS.txt
+            shasum -a 256 -c SHA256SUMS.txt
+        )
         ;;
-    install)
-        mkdir -p "$(dirname "$dest")"
-        if [ -e "$dest" ]; then mv "$dest" "$tmp/previous"; fi
-        if ! mv "$app" "$dest"; then
-            if [ -d "$tmp/previous" ]; then mv "$tmp/previous" "$dest"; fi
-            exit 1
-        fi
-        echo "Installed $dest"
-        if [ "$identity" = - ]; then echo "Local ad hoc signature. A changed build may need fresh Accessibility approval."; fi
-        ;;
+    *) build_app "$arch" ;;
 esac

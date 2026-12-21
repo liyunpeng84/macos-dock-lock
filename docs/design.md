@@ -38,7 +38,9 @@ Signing cannot guarantee that macOS will retain every permission. The app still 
 
 ## Packaging a release
 
-`./build.sh package` runs the tests, builds both architectures, signs the combined app ad hoc and produces a clearly labelled **unnotarized** DMG and SHA-256 sidecar in `dist/`. The [GitHub Actions workflow](../.github/workflows/build.yml) mounts the same image on Apple silicon and Intel, checks the signature and runs the bundled layout report. It uses read-only repository permissions and no Apple credentials. CI artifacts expire after seven days. A maintainer publishes a tested image and its checksum on Releases separately.
+Run `./build.sh package` to test the layout engine and produce separate arm64 and x86_64 builds in `dist/`. Each architecture gets an ad hoc signed app in an unnotarized DMG and ZIP. Verify all four files with `shasum -a 256 -c SHA256SUMS.txt` in a directory containing the complete set.
+
+The [workflow](../.github/workflows/build.yml) mounts each DMG and extracts each ZIP on its matching runner. It checks the architecture, signature and bundled layout report. Test jobs have read-only access. A push of a version tag such as `v0.2.0-beta.2` publishes the checked packages and checksum manifest as a GitHub prerelease after both native jobs pass. Only this beta job has contents write permission. Update the version, build number, guide links and [release notes](beta.md) before tagging.
 
 For a Developer ID release, use a trusted Mac. Follow Apple's [certificate instructions](https://developer.apple.com/help/account/certificates/create-developer-id-certificates/) for **Developer ID Application**. The signing certificate and its matching private key must both be available in the keychain. A DMG uses the application identity. A Developer ID Installer certificate is for a signed flat PKG.
 
@@ -50,7 +52,7 @@ security find-identity -v -p codesigning
 SIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)" NOTARY_PROFILE=DockLanes ./build.sh notarize
 ```
 
-This path requires a Developer ID signature and timestamps. It submits the signed image to Apple, staples and validates the ticket, and checks Gatekeeper before copying the final image and checksum to `dist/`. If any step fails, stop and inspect the failure. Only publish the exact image you verified. Check the downloaded image from its own folder with `shasum -a 256 -c DockLanes-*.dmg.sha256`. A checksum detects mismatched bytes and does not establish publisher identity.
+This path requires a Developer ID signature and timestamps. For each architecture, it submits the signed image to Apple, staples and validates the ticket, and checks Gatekeeper before copying the final image and checksum to `dist/`. If any step fails, stop and inspect the failure. Only publish the exact image you verified. For a single release download, compare the output of `shasum -a 256 <filename>` with the matching line in SHA256SUMS.txt. A checksum detects mismatched bytes and does not establish publisher identity.
 
 ## Testing
 

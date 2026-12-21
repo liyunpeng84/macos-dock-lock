@@ -1,6 +1,6 @@
 # DockLanes · 把 macOS 程序坞固定在一块显示器上
 
-[下载未公证测试版 DMG](https://github.com/liyunpeng84/macos-dock-lock/releases/download/v0.2.0-beta.1/DockLanes-0.2.0-universal-unnotarized.dmg) · [English](README.md) · [设计与参考项目](docs/design.md) · [MIT 许可](LICENSE)
+[下载测试版](#安装) · [English](README.md) · [设计与参考项目](docs/design.md) · [MIT 许可](LICENSE)
 
 外接屏在上，MacBook 在下，鼠标往底部一推，程序坞就跑到笔记本上？DockLanes 是一个 macOS 菜单栏工具。它先画出哪些底边可以唤出程序坞，哪些地方要留给鼠标跨屏，再由你决定是否启用保护。
 
@@ -22,7 +22,14 @@
 
 ## 安装
 
-**macOS 13 及以上，Apple 芯片和 Intel 共用一个安装包，无需编译。** [下载通用 DMG](https://github.com/liyunpeng84/macos-dock-lock/releases/download/v0.2.0-beta.1/DockLanes-0.2.0-universal-unnotarized.dmg)，或查看[发布说明和 SHA-256 校验文件](https://github.com/liyunpeng84/macos-dock-lock/releases/tag/v0.2.0-beta.1)。
+**macOS 13 及以上。** 打开「苹果菜单 → 关于本机」，按芯片或处理器选择一个文件。
+
+| 你的 Mac | 安装映像 | 压缩包 |
+| --- | --- | --- |
+| Apple 芯片（M 系列） | [arm64 DMG](https://github.com/liyunpeng84/macos-dock-lock/releases/download/v0.2.0-beta.2/DockLanes-0.2.0-arm64-unnotarized.dmg) | [arm64 ZIP](https://github.com/liyunpeng84/macos-dock-lock/releases/download/v0.2.0-beta.2/DockLanes-0.2.0-arm64-unnotarized.zip) |
+| Intel | [x86_64 DMG](https://github.com/liyunpeng84/macos-dock-lock/releases/download/v0.2.0-beta.2/DockLanes-0.2.0-x86_64-unnotarized.dmg) | [x86_64 ZIP](https://github.com/liyunpeng84/macos-dock-lock/releases/download/v0.2.0-beta.2/DockLanes-0.2.0-x86_64-unnotarized.zip) |
+
+如果下载 ZIP，解压后把 DockLanes 移到「应用程序」。[发布说明和 SHA-256 校验文件](https://github.com/liyunpeng84/macos-dock-lock/releases/tag/v0.2.0-beta.2)
 
 使用者无需 Apple 开发者账号或证书。这个测试版使用临时签名，未经 Apple 公证，发行者身份未获验证。
 

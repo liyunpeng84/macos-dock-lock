@@ -13,7 +13,22 @@ for size in [16,32,128,256,512] {
             NSBezierPath(roundedRect:NSRect(x:x,y:y,width:w,height:h),xRadius:radius,yRadius:radius)
         }
         let bg=box(100,100,824,824,182)
-        NSGradient(starting:color(43,68,117),ending:color(11,20,42))!.draw(in:bg,angle:-65)
+        // Preserve rounded-edge coverage and avoid noise in the PNG gradient.
+        NSColor.white.setFill()
+        bg.fill()
+        NSGraphicsContext.current!.flushGraphics()
+        for y in 0..<n {
+            let row = rep.bitmapData! + y * rep.bytesPerRow
+            let t = max(0, min(824, (2*y+1)*512/n - 100))
+            let rgb = (43 - 32*t/824, 68 - 48*t/824, 117 - 75*t/824)
+            for x in 0..<n {
+                let pixel = row + 4*x
+                let alpha = Int(pixel[3])
+                pixel[0] = UInt8(rgb.0 * alpha / 255)
+                pixel[1] = UInt8(rgb.1 * alpha / 255)
+                pixel[2] = UInt8(rgb.2 * alpha / 255)
+            }
+        }
         color(136,201,255).setFill()
         box(295,224,434,191,33).fill()
         color(212,247,255).setFill()
